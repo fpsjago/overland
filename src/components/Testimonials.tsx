@@ -49,6 +49,23 @@ interface TestimonialsProps {
   avatars: ResponsiveImage[];
 }
 
+/*
+ * Grid spans that adapt to the count so the final row is always full:
+ * md = 2 columns (an odd last card spans both), lg = 3 columns on a
+ * 6-track grid (a lone last card spans the row, a final pair halves it).
+ */
+function cellSpan(index: number, count: number): string {
+  const isLast = index === count - 1;
+  const md = count % 2 === 1 && isLast ? 'md:col-span-2' : '';
+  const lg =
+    count % 3 === 1 && isLast
+      ? 'lg:col-span-6'
+      : count % 3 === 2 && index >= count - 2
+        ? 'lg:col-span-3'
+        : 'lg:col-span-2';
+  return `${md} ${lg}`;
+}
+
 export function Testimonials({ avatars }: TestimonialsProps) {
   return (
     <section className="py-32 bg-surface">
@@ -63,12 +80,12 @@ export function Testimonials({ avatars }: TestimonialsProps) {
           </h2>
         </div>
 
-        {/* Masonry grid */}
-        <div className="columns-1 md:columns-2 lg:columns-3 gap-6 space-y-6">
+        {/* Grid: rows share a height and the last row always fills */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6">
           {testimonials.map((t, i) => (
             <div
               key={t.name}
-              className="break-inside-avoid rounded-lg p-8 bg-canvas border border-hairline"
+              className={`flex flex-col rounded-lg p-8 bg-canvas border border-hairline ${cellSpan(i, testimonials.length)}`}
               data-reveal="scale"
             >
               {/* Quote mark */}
@@ -87,7 +104,7 @@ export function Testimonials({ avatars }: TestimonialsProps) {
                 {t.quote}
               </blockquote>
 
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-4 mt-auto">
                 <img
                   src={avatars[i]?.src}
                   alt=""

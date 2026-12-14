@@ -15,6 +15,30 @@ const images = Object.fromEntries(
   await Promise.all(posts.map(async (p) => [p.id, await responsiveImage(p.data.heroImage, [400, 640, 800])] as const)),
 );
 const cardSizes = '(min-width: 1024px) 360px, (min-width: 768px) 50vw, 100vw';
+
+// Grid cells adapt to the post count so the last row never leaves an orphan:
+// md = 2 columns, lg = 3 columns on a 6-track grid. A lone last card spans
+// the row with its photo beside the text; a final pair halves the row.
+function cardLayout(index: number, count: number) {
+  const isLast = index === count - 1;
+  const loneMd = count % 2 === 1 && isLast;
+  const loneLg = count % 3 === 1 && isLast;
+  const pairLg = count % 3 === 2 && index >= count - 2;
+  return {
+    cell: [
+      loneMd ? 'md:col-span-2 md:grid md:grid-cols-2 md:gap-10 md:items-center' : '',
+      loneLg
+        ? 'lg:col-span-6 lg:grid lg:grid-cols-2 lg:gap-12 lg:items-center'
+        : pairLg
+          ? 'lg:col-span-3'
+          : loneMd
+            ? 'lg:col-span-2 lg:block'
+            : 'lg:col-span-2',
+    ].join(' '),
+    media: [loneMd ? 'md:mb-0' : '', loneLg ? 'lg:mb-0' : loneMd ? 'lg:mb-5' : ''].join(' '),
+    sizes: loneLg || pairLg ? '(min-width: 1024px) 560px, (min-width: 768px) 50vw, 100vw' : cardSizes,
+  };
+}
 ---
 
 <BaseLayout
@@ -98,22 +122,23 @@ const cardSizes = '(min-width: 1024px) 360px, (min-width: 768px) 50vw, 100vw';
     )}
 
     <!-- Article grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-      {rest.map((post) => (
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-10">
+      {rest.map((post, i) => {
+        const layout = cardLayout(i, rest.length);
+        return (
         <a
           href={`${base}blog/${post.id}/`}
-          class="group block"
+          class={`group block ${layout.cell}`}
           data-reveal="scale"
         >
           <div
-            class="overflow-hidden rounded mb-5 aspect-[16/9]"
-           
+            class={`overflow-hidden rounded mb-5 aspect-[16/9] ${layout.media}`}
             data-cursor="photo"
           >
             <img
               src={images[post.id]?.src}
               srcset={images[post.id]?.srcset}
-              sizes={cardSizes}
+              sizes={layout.sizes}
               alt={post.data.title}
               width={images[post.id]?.width}
               height={images[post.id]?.height}
@@ -123,6 +148,7 @@ const cardSizes = '(min-width: 1024px) 360px, (min-width: 768px) 50vw, 100vw';
             />
           </div>
 
+          <div>
           <div class="flex flex-wrap gap-2 mb-3">
             {post.data.tags.slice(0, 1).map(tag => (
               <span
@@ -150,8 +176,10 @@ const cardSizes = '(min-width: 1024px) 360px, (min-width: 768px) 50vw, 100vw';
               {formatDate(post.data.pubDate)}
             </span>
           </div>
+          </div>
         </a>
-      ))}
+        );
+      })}
     </div>
   </div>
 </BaseLayout>
